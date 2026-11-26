@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obklad stien U Motešických</title>
+<meta name="robots" content="noindex">
+<style>
+/* VOICE: remeselný návod a pracovný nástroj, pokojný a presný
+   IDEA: stolársky výrobný výkres, ktorý sa dá otočiť v ruke, a k nemu rozpis rezov
+   PICTURE: úsek steny s vnútorným rohom, skladaný krok za krokom; rezy profilov líšt
+   COLOUR and TYPE: kachľová zelená #173A2C, papier #FBF8EE, paprika na kóty; Big Shoulders + Newsreader
+   LAYOUT: dve karty; 3D vľavo s krokmi vpravo; zameranie: tabuľka stien vľavo, výsledok vpravo */
+@font-face{font-family:"Big Shoulders Display";font-weight:800;font-display:swap;src:url(fonts/big-shoulders-display-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
+@font-face{font-family:"Big Shoulders Display";font-weight:800;font-display:swap;src:url(fonts/big-shoulders-display-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:"Newsreader";font-weight:400;font-display:swap;src:url(fonts/newsreader-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
+@font-face{font-family:"Newsreader";font-weight:400;font-display:swap;src:url(fonts/newsreader-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-024F,U+1E00-1EFF}
+@font-face{font-family:"Newsreader";font-weight:600;font-display:swap;src:url(fonts/newsreader-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
+@font-face{font-family:"Newsreader";font-weight:600;font-display:swap;src:url(fonts/newsreader-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-024F,U+1E00-1EFF}
+:root{color-scheme:light dark;--bg:light-dark(#FBF8EE,#0F2A20);--ink:light-dark(#173A2C,#F4EEDD);--soft:light-dark(#5b6f64,#b9c7bd);--line:light-dark(#dcd5c2,#2c4a3d);--card:light-dark(#F4EEDD,#163628);--acc:#B5361F;--gold:#E0A12B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Newsreader",Georgia,serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px max(2.5vw,16px);border-bottom:1px solid var(--line)}
+h1,h2,h3,.num{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;letter-spacing:.01em;line-height:1.05;margin:0}
+h1{font-size:clamp(24px,2.8vw,34px)}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tabs button{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px "Newsreader",serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:#173A2C;color:#FBF8EE;border-color:#173A2C}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.view{flex:1;min-height:0}
+#v3d{display:grid;grid-template-columns:minmax(0,1fr) 400px}
+#stage{position:relative;min-height:420px;background:#e9e3d6;overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%}
+#css2d{position:absolute;inset:0;pointer-events:none}
+.hud{position:absolute;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.hud.top{top:12px}.hud.bot{bottom:12px}.hud>*{pointer-events:auto}
+.chip{font:600 14px/1 "Newsreader",serif;background:rgba(251,248,238,.92);color:#173A2C;border:1px solid #cfc6ae;border-radius:999px;padding:0 14px;height:40px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.chip[aria-pressed=true]{background:#173A2C;color:#FBF8EE;border-color:#173A2C}
+.wallname{font:600 14px "Newsreader",serif;color:#173A2C;background:rgba(251,248,238,.92);border-radius:8px;padding:8px 12px;margin-left:auto}
+.hint{font-size:13px;color:#4d5c53;background:rgba(251,248,238,.8);padding:6px 10px;border-radius:8px;margin-left:auto}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.steps{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:14px 16px 6px}
+.step{height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:800 18px "Big Shoulders Display",sans-serif;cursor:pointer}
+.step.done{background:color-mix(in srgb,var(--ink) 18%,var(--card))}
+.step.on{background:#173A2C;color:#FBF8EE;border-color:#173A2C}
+.nav{display:flex;gap:8px;padding:6px 16px 0}
+.nav button,.btn{flex:1;height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px "Newsreader",serif;cursor:pointer;padding:0 14px}
+.nav button.pri,.btn.pri{background:#173A2C;color:#FBF8EE;border-color:#173A2C}
+.body{padding:14px 18px 18px}
+.kicker{font-size:14px;color:var(--soft);margin:0 0 2px}
+h2{font-size:clamp(26px,2.6vw,34px);margin-bottom:10px;text-wrap:balance}
+h3{font-size:22px;margin:0 0 8px}
+.body p{margin:0 0 12px}
+.mat{border-top:1px solid var(--line);margin-top:6px}
+.mat div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.mat b{font-weight:600}.mat span{white-space:nowrap;color:var(--soft);text-align:right}
+.tip{background:var(--card);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:12px}
+.tip b{color:var(--acc)}
+.dims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);margin-top:auto}
+.dims div{background:var(--bg);padding:10px 16px}
+.dims .num{font-size:26px;display:block}
+.dims small{font-size:13px;color:var(--soft)}
+.lbl{font:600 13px/1.2 "Newsreader",serif;color:#173A2C;background:#FBF8EE;border:1px solid #173A2C;border-radius:6px;padding:4px 8px;white-space:nowrap}
+.dim{font:800 15px/1 "Big Shoulders Display",sans-serif;color:#fff;background:#B5361F;border-radius:4px;padding:3px 6px;white-space:nowrap}
+.note{font-size:13px;color:var(--soft);padding:0 18px 14px;margin:0}
+/* zameranie */
+#vcalc{overflow:auto}
+.cwrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:22px max(2.5vw,16px) 40px;max-width:1500px}
+.lead{margin:0 0 14px;color:var(--soft);max-width:70ch}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;text-align:left;color:var(--soft);font-size:13px;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=text],input[type=number],select{font:16px "Newsreader",serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;height:40px;padding:0 8px;width:100%}
+input[type=number]{text-align:right}
+input[type=checkbox]{width:22px;height:22px;accent-color:#173A2C}
+.ico{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:600 14px "Newsreader",serif}
+.fr{font-size:14px;color:var(--soft);white-space:nowrap}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.row-actions .btn{flex:none}
+.set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.set label{font-size:13px;color:var(--soft);display:grid;gap:4px}
+.set .wide{grid-column:1/-1}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.tot div{background:var(--card);padding:10px 12px}.tot .num{font-size:28px;display:block}.tot small{font-size:13px;color:var(--soft)}
+.res td:first-child{width:100%}
+.res a{color:inherit}
+.code{font-size:13px;color:var(--soft)}
+details{border-bottom:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:600}
+.bars{font-size:14px;margin:8px 0 0;padding:0;list-style:none;columns:2 260px}
+.bars li{break-inside:avoid;padding:3px 0}
+.bars .w{color:var(--soft)}
+.warn{background:color-mix(in srgb,var(--acc) 12%,var(--bg));border-left:3px solid var(--acc);padding:8px 12px;border-radius:6px;font-size:15px;margin:10px 0}
+.plan{margin:0 0 16px;background:var(--card);border-radius:10px;padding:10px 12px}
+.plan svg{width:100%;height:auto;display:block;max-height:420px}
+.plan figcaption{font-size:14px;color:var(--soft);margin-top:6px}.plan figcaption b{color:var(--ink);font-weight:600}
+.walls tr.hl td{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.prof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.prof figure{margin:0;background:var(--card);border-radius:10px;padding:10px;text-align:center}
+.prof svg{width:100%;height:120px}
+.prof figcaption{font-size:13px;color:var(--soft)}
+.copied{color:var(--acc);font-size:14px;margin-left:8px}
+@media(max-width:1000px){.cwrap{grid-template-columns:1fr}}
+@media(max-width:900px){#v3d{grid-template-columns:1fr}#stage{height:62vh;min-height:360px}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}.hint{display:none}.view{min-height:auto}}
+@media(max-width:600px){.chip{font-size:13px;padding:0 10px}.step{font-size:16px}.tabs{margin-left:0;width:100%}.tabs button{flex:1;padding:0 8px}
+ .walls thead{display:none}.walls tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 90px;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.walls td{border:0;padding:0}.walls td.fr{align-self:center}.walls td:nth-child(4){align-self:center}.set,.tot{grid-template-columns:1fr 1fr}.prof{grid-template-columns:1fr}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<header>
+  <h1>Obklad stien U Motešických</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab3d" aria-selected="true">Ako sa skladá</button>
+    <button role="tab" id="tabcalc" aria-selected="false">Zameranie a materiál</button>
+  </nav>
+</header>
+
+<section class="view" id="v3d">
+  <div id="stage" aria-label="3D model obkladu, ťahaním otočíš">
+    <div id="css2d"></div>
+    <div class="hud top">
+      <button class="chip" id="tExp" aria-pressed="false">Rozložiť vrstvy</button>
+      <button class="chip" id="tDim" aria-pressed="true">Kóty</button>
+      <button class="chip" id="tLbl" aria-pressed="true">Popisy</button>
+      <span class="wallname" id="wallname"></span>
+    </div>
+    <div class="hud bot">
+      <button class="chip" data-cam="celok">Celok</button>
+      <button class="chip" data-cam="roh">Roh</button>
+      <button class="chip" data-cam="rez">Rez lišty</button>
+      <button class="chip" data-cam="rezd">Rez sokla</button>
+      <button class="chip" data-cam="ramik">Rámček zblízka</button>
+      <span class="hint">Ťahaj = otáčanie · koliesko = priblíženie · pravé tlačidlo = posun</span>
+    </div>
+  </div>
+  <aside>
+    <div class="steps" id="steps" role="tablist" aria-label="Kroky montáže"></div>
+    <div class="nav"><button id="prev">Späť</button><button id="play">Prehrať celé</button><button id="next" class="pri">Ďalej</button></div>
+    <div class="body" id="body" aria-live="polite"></div>
+    <div class="dims" id="dimcards"></div>
+    <p class="note">Rozmery a tvary profilov sú podľa výkresov a fotiek výrobcu na hornbach.sk. Zaoblenia sú prekreslené od oka s presnosťou asi na milimeter.</p>
+  </aside>
+</section>
+
+<section class="view" id="vcalc" hidden>
+  <div class="cwrap">
+    <div>
+      <h2>Zameranie stien</h2>
+      <p class="lead">Zadaj každý rovný úsek steny, na ktorý ide obklad, v milimetroch. Úsek končí v rohu, pri dverách alebo pri okne. Výpočet rozloží rámčeky, nájde spoje dosiek v medzerách medzi rámčekmi a poskladá rezy do kupovaných dĺžok líšt.</p>
+      <figure class="plan"><svg id="plan" viewBox="-900 -900 16300 12600" role="img" aria-label="Pôdorys reštaurácie so svetovými stranami"></svg>
+        <figcaption><b>Ako čítať strany.</b> Strany sú podľa výkresu zo zamerania: <b>sever je horná strana pôdorysu</b>, nie skutočná svetová strana podľa kompasu. Ľahko sa to pozná na mieste: <b>západ je stena s oknami do Gorkého ulice</b>. Keď sa k oknám postavíš čelom, sever máš po pravej ruke, juh po ľavej a východ za chrbtom. Úseky číslujem na severe a juhu zľava doprava, na západe a východe od severu k juhu. Keď klikneš do riadku, stena sa na pôdoryse zvýrazní.</figcaption></figure>
+      <table class="walls">
+        <thead><tr><th>Miestnosť</th><th>Stena, úsek</th><th class="n">Dĺžka mm</th><th>Rámčeky</th><th>Rozloženie</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot><tr><td colspan="2"><b>Spolu</b></td><td class="n" id="sumL"></td><td colspan="3"></td></tr></tfoot>
+      </table>
+      <div class="row-actions">
+        <button class="btn pri" id="addRow">Pridať stenu</button>
+        <button class="btn" id="reset">Zameranie reštaurácie</button>
+        <button class="btn" id="clear">Vymazať všetko</button>
+      </div>
+      <div class="prof" id="prof"></div>
+    </div>
+    <div>
+      <h2>Materiál</h2>
+      <div class="set">
+        <label class="wide">Lišta na rámčeky<select id="sFr"></select></label>
+        <label>Šírka rámčeka mm<input type="number" id="sW" min="200" max="1200" step="5"></label>
+        <label>Medzera mm<input type="number" id="sG" min="40" max="400" step="5"></label>
+        <label>Rezerva %<input type="number" id="sR" min="0" max="30" step="1"></label>
+        <label class="wide"><span><input type="checkbox" id="sC"> Zobraziť ceny materiálu (len pre teba, nie pre klienta)</span></label>
+      </div>
+      <div class="tot" id="tot"></div>
+      <table class="res"><thead><tr><th>Výrobok</th><th class="n">Treba</th><th class="n">Kúpiť</th><th class="n cena">Cena</th></tr></thead><tbody id="res"></tbody></table>
+      <div id="warn"></div>
+      <h3 style="margin-top:20px">Plán rezania</h3>
+      <div id="cuts"></div>
+      <div class="row-actions"><button class="btn" id="copy">Kopírovať nákupný zoznam</button><span class="copied" id="copied"></span></div>
+      <p class="lead">Lišty počítam s pokosom na oboch koncoch každej steny (pridávam hĺbku lišty) a s rezom píly 4 mm. Z jednej dosky 1250 × 2500 je jeden pás 2500 × 1035. Farba: obklad × 1,12 na boky líšt, tri vrstvy, 9 m² z litra.</p>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/CSS2DRenderer.js';
+import {RoomEnvironment} from 'three/addons/RoomEnvironment.js';
+{
+/* ===================== výrobky ===================== */
+const HB='https://www.hornbach.sk';
+const FR={
+ k28:{name:'Lišta profilová 14 × 28 × 2500 mm, smrek',short:'profilová lišta 14 × 28',code:'4278892',url:HB+'/p/lista-profilova-14-x-28-x-2500-mm-smrek/4278892/',len:2500,price:7.28,w:28,d:14},
+ pr6:{name:'Lišta profilová PR6 7 × 18 × 1000 mm, smrek',short:'lišta PR6 7 × 18',code:'4287670',url:HB+'/p/lista-profilova-pr6-7-x-18-x-1000-mm-smrek/4287670/',len:1000,price:1.44,w:18,d:7}};
+const ST={
+ doska:{name:'Preglejka B/BB 4 × 1250 × 2500 mm, borovica',code:'12463405',url:HB+'/conf/preglejka-stolarska-b-bb-4-mm-pozdlzna-priecna-4-x-1250-x-2500-mm-borovica/12463405/',len:2500,price:26},
+ lista:{name:'Nástenná lišta LB21 22 × 55 × 2000 mm, MDF',code:'12008706',url:HB+'/p/nastenna-lista-lb21-22-x-55-x-2000-mm-biela/12008706/',len:2000,price:6.66,d:22},
+ sokel:{name:'Podlahová lišta Konsta oblá 10 × 58 × 2400 mm, borovica',code:'5491033',url:HB+'/p/podlahova-lista-konsta-obla-10-x-58-x-2400-mm-borovica/5491033/',len:2400,price:7.89,d:10},
+ lep:{name:'Montážne lepidlo Pattex One for All 440 g',code:'5580899',url:HB+'/shop/Montazne-lepidlo-Pattex-One-for-All-biele-440-g/5580899/artikel.html',price:5.5},
+ tmel:{name:'Akrylový tmel Pattex praskliny 280 g',code:'5580904',url:HB+'/p/pattex-praskliny-steny-a-stropy-biely-280-g/5580904/',price:2.05},
+ hm:{name:'Nylonová hmoždinka 6 mm, balenie 100 ks',code:'5007069',url:HB+'/p/nylonova-hmozdinka-6-mm-100-ks/5007069/',price:2.55}};
+const H=1065,Y0=160,Y1=945,FH=Y1-Y0,KERF=4;
+const DEF=[['01','sever',5776],['01','západ 1',400],['01','západ 2',1485],['01','západ 3',464],['01','juh 1',620],['01','juh 2',1220],['01','juh 3',610],
+ ['02','sever 1',620],['02','sever 2',1220],['02','sever 3',610],['02','západ 1',580],['02','západ 2',1520],['02','západ 3',730],['02','juh',5800],['02','východ 1',510],['02','východ 2',720],
+ ['03','sever 1',2700],['03','sever 2',2626],['03','juh',6237],['03','západ 1',1350],['03','západ 2',550],['03','východ 1',1235],['03','východ 2',370],
+ ['priechod','ostenie 1',610],['priechod','ostenie 2',610],['priechod','ostenie 3',610],['priechod','ostenie 4',610]].map(([room,name,len])=>({room,name,len,fr:true}));
+const KEY='um-obklad-v2';
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.rows))S={rows:structuredClone(DEF),fr:'k28',W:490,G:110,rez:5,ceny:false};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(v,d=0)=>v.toLocaleString('sk-SK',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=v=>nf(v,2)+' €';
+
+/* ===================== výpočet ===================== */
+function layout(L,on=true){const W=S.W,G=S.G,M=G/2;let n=0,w=0,xs=[];
+  if(on&&L>=2*M+200){n=Math.max(1,Math.round((L-2*M+G)/(W+G)));w=(L-2*M-(n-1)*G)/n;while(n>1&&w<200){n--;w=(L-2*M-(n-1)*G)/n}xs=Array.from({length:n},(_,i)=>M+i*(w+G))}
+  const gaps=xs.slice(0,-1).map(x=>x+w+G/2),seams=[];let p=0;
+  while(L-p>ST.doska.len){const c=gaps.filter(g=>g>p+300&&g<=p+ST.doska.len);const s=c.length?c[c.length-1]:p+ST.doska.len;seams.push(s);p=s}
+  return{n,w,xs,seams,M,G}}
+function cut(pcs,len){const bins=[],items=[];
+  for(const p of pcs){let l=Math.round(p.l);while(l>len){bins.push({rem:0,p:[{l:len,t:p.t,full:1}]});l-=len}if(l>0)items.push({l,t:p.t})}
+  items.sort((a,b)=>b.l-a.l);
+  for(const it of items){let b=bins.find(b=>b.rem>=it.l);if(!b){b={rem:len,p:[]};bins.push(b)}b.p.push(it);b.rem-=it.l+KERF}
+  bins.forEach(b=>b.rem=Math.max(0,b.rem));return bins}
+let RES=null;
+function calc(){const fr=FR[S.fr],P={doska:[],lista:[],sokel:[],ram:[]};let Ltot=0,frames=0,hm=0;const walls=[];
+  for(const r of S.rows){const L=Math.max(0,+r.len||0);if(!L)continue;Ltot+=L;const lay=layout(L,r.fr),t=`${r.room} ${r.name}`;walls.push({r,lay});
+    const ed=[0,...lay.seams,L];for(let i=1;i<ed.length;i++)P.doska.push({l:ed[i]-ed[i-1],t});
+    P.lista.push({l:L+2*ST.lista.d,t});P.sokel.push({l:L+2*ST.sokel.d,t});
+    for(let i=0;i<lay.n;i++){frames++;const w=Math.round(lay.w);P.ram.push({l:w,t},{l:w,t},{l:FH,t},{l:FH,t})}
+    hm+=2*(Math.floor(L/400)+1)}
+  const k=1+S.rez/100,B={doska:cut(P.doska,ST.doska.len),lista:cut(P.lista,ST.lista.len),sokel:cut(P.sokel,ST.sokel.len),ram:cut(P.ram,fr.len)};
+  const len=a=>a.reduce((s,p)=>s+p.l,0)/1000;
+  const it=[
+   {key:'doska',st:ST.doska,need:B.doska.length,buy:Math.ceil(B.doska.length*k),unit:'ks',info:`pásy 2500 × 1035, ${nf(len(P.doska),1)} m`},
+   {key:'ram',st:fr,need:B.ram.length,buy:Math.ceil(B.ram.length*k),unit:'ks',info:`${frames} rámčekov, ${nf(len(P.ram),1)} m`},
+   {key:'lista',st:ST.lista,need:B.lista.length,buy:Math.ceil(B.lista.length*k),unit:'ks',info:`${nf(len(P.lista),1)} m s pokosmi`},
+   {key:'sokel',st:ST.sokel,need:B.sokel.length,buy:Math.ceil(B.sokel.length*k),unit:'ks',info:`${nf(len(P.sokel),1)} m s pokosmi`},
+   {key:'lep',st:ST.lep,need:Math.ceil(Ltot/1000*.35),unit:'ks',info:'asi 1 kartuša na 3 m'},
+   {key:'tmel',st:ST.tmel,need:Math.ceil(Ltot/1000*.3),unit:'ks',info:'škáry, rohy, spoje'},
+   {key:'hm',st:ST.hm,need:Math.ceil(hm*1.1/100),unit:'bal.',info:`${hm} ks, každých 40 cm v dvoch radoch`}];
+  it.forEach(i=>{if(i.buy==null)i.buy=i.need;i.cost=i.buy*i.st.price});
+  const area=Ltot/1000*H/1000;RES={it,B,walls,Ltot,frames,area,liters:Math.ceil(area*1.12*3/9),cost:it.reduce((s,i)=>s+i.cost,0),fr};return RES}
+
+/* ===================== profily (rez v mm) ===================== */
+const arc=(cx,cy,r,a0,a1,n=10)=>Array.from({length:n+1},(_,i)=>{const a=(a0+(a1-a0)*i/n)*Math.PI/180;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]});
+const spline=(pts,seg=5)=>{const o=[];for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+  for(let k=0;k<seg;k++){const t=k/seg,t2=t*t,t3=t2*t;o.push([0,1].map(j=>.5*((2*p1[j])+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)))}}o.push(pts[pts.length-1]);return o};
+/* LB21: obrys z výkresu výrobcu (5,3 × 2,2 cm), prepočítaný na výšku 55 mm */
+const LB=[[4.9,0],[6.6,2.1],[8.6,4.3],[10.3,7.5],[9.7,10.7],[11.1,13.3],[9.9,16.1],[8.2,18.9],[8.6,21.5],[11.1,24.7],[14.8,27.9],[18.9,31.1],[21,34.3],[21.4,36.9],[20,39.7],[16.9,42.9],[12.8,45.5],[11.1,47.6],[8.2,50.4],[6.2,53]].map(([d,h])=>[d*22/21.4,h*55/53]);
+const PROF={
+ doska:[[0,10],[4,10],[4,1045],[0,1045]],
+ sokel:[[0,0],[10,0],[10,51],...arc(3,51,7,0,90,10).slice(1),[0,58]],
+ lista:[[0,0],...spline(LB,4),[0,55]],
+ /* u = od vonkajšej hrany rámčeka, d = výška nad doskou */
+ k28:[[0,0],[28,0],[28,5.5],...spline([[28,5.5],[26.2,6],[24.6,7.8],[22.5,9.6],[19,10.2],[17.4,9.8],[16.4,9]],3).slice(1),...arc(11.2,9.4,5.2,-5,180,14).slice(1),...spline([[6,9.4],[5.2,7.4],[3.6,6.2],[1.6,5.6]],3).slice(1),[0,4.6]],
+ pr6:[[0,0],[18,0],[18,3.4],...arc(16.4,3.6,1.6,0,150,6).slice(1),...spline([[15,4.4],[14.2,3.9],[13.2,4.6],[11.5,6.4],[9,7],[6.5,6.4],[4.8,4.6],[3.8,3.9],[3,4.4]],3).slice(1),...arc(1.6,3.6,1.6,30,180,6).slice(1),[0,0.1]]
+};
+
+/* ===================== 3D ===================== */
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;stage.prepend(renderer.domElement);
+const css=new CSS2DRenderer({element:document.getElementById('css2d')});
+const scene=new THREE.Scene();scene.background=new THREE.Color('#e9e3d6');
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=.45;
+const camera=new THREE.PerspectiveCamera(38,1,10,60000);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.52;controls.minDistance=120;controls.maxDistance=16000;
+scene.add(new THREE.HemisphereLight('#fff8ea','#8a7660',.6));
+const sun=new THREE.DirectionalLight('#fff1dc',2.4);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0002;sun.shadow.normalBias=1.2;scene.add(sun,sun.target);
+const fill=new THREE.DirectionalLight('#e6ecff',1.1);fill.position.set(4200,1000,1200);scene.add(fill);
+const tex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(rep)t.repeat.set(...rep);return t};
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const grain=(base,dark,knots)=>tex(1024,512,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<420;i++){const y=rnd()*h,a=.03+rnd()*.09,amp=1+rnd()*3,f=.003+rnd()*.006;g.strokeStyle=dark;g.globalAlpha=a;g.lineWidth=.4+rnd()*1.4;g.beginPath();for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x*f+i)*amp);g.stroke()}g.globalAlpha=1;for(let k=0;k<knots;k++){const x=rnd()*w,y=rnd()*h;g.fillStyle=dark;g.globalAlpha=.35;g.beginPath();g.ellipse(x,y,6+rnd()*4,2.5+rnd()*1.5,0,0,7);g.fill();g.globalAlpha=.12;g.beginPath();g.ellipse(x,y,16,5,0,0,7);g.fill()}g.globalAlpha=1});
+const tPine=grain('#e4c895','#a77942',3),tSpruce=grain('#ead6aa','#b48b55',0),tKonsta=grain('#dcb377','#a06a33',0);
+const tPlaster=tex(512,512,(g,w,h)=>{g.fillStyle='#ece5d6';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){g.fillStyle=rnd()<.5?'rgba(120,100,70,.06)':'rgba(255,255,255,.12)';g.fillRect(rnd()*w,rnd()*h,1+rnd()*3,1+rnd()*3)}});
+const tFloor=tex(1024,1024,(g,w,h)=>{const n=8,ph=h/n;for(let i=0;i<n;i++){const l=70+rnd()*18;g.fillStyle=`hsl(28,42%,${l*.5}%)`;g.fillRect(0,i*ph,w,ph);for(let j=0;j<40;j++){g.strokeStyle='rgba(60,30,10,.18)';g.lineWidth=1+rnd()*2;const y=i*ph+rnd()*ph;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd()*6-3,w*.7,y+rnd()*6-3,w,y);g.stroke()}g.fillStyle='rgba(30,15,5,.55)';g.fillRect(0,i*ph,w,2);g.fillRect(((i*.37)%1)*w,i*ph,2,ph)}});
+const std=o=>new THREE.MeshStandardMaterial(o);
+const RAW={doska:std({map:tPine,roughness:.72}),sokel:std({map:tKonsta,roughness:.32}),lista:std({color:'#f1eee6',roughness:.85}),ram:std({map:tSpruce,roughness:.6}),tmel:std({color:'#fbfbf6',roughness:.5}),lep:std({color:'#f2f1ea',roughness:.4}),hm:std({color:'#9ea4a8',metalness:.7,roughness:.35})};
+const PRIM=std({color:'#6f8b7b',roughness:.92}),PAINT=std({color:'#173A2C',roughness:.5,envMapIntensity:.9}),LASER=new THREE.MeshBasicMaterial({color:'#ff2e2e'});
+const plaster=std({map:tPlaster,roughness:.95}),floorM=std({map:tFloor,roughness:.55});
+
+function loft(P,L,off0,off1,map){
+  let ar=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];ar+=a[0]*b[1]-b[0]*a[1]}if(ar<0)P=P.slice().reverse();
+  const n=P.length,pos=[],nor=[],uv=[],O=map(0,0,0),dir=(a,b)=>map(0,a,b).sub(O).normalize();
+  const en=P.map((p,i)=>{const q=P[(i+1)%n],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return[(q[1]-p[1])/l,-(q[0]-p[0])/l]});
+  const vn=(v,e)=>{const a=en[(v-1+n)%n],b=en[v];if(a[0]*b[0]+a[1]*b[1]>.8){const x=a[0]+b[0],y=a[1]+b[1],l=Math.hypot(x,y);return[x/l,y/l]}return en[e]};
+  const per=[0];for(let i=1;i<=n;i++){const p=P[i-1],q=P[i%n];per.push(per[i-1]+Math.hypot(q[0]-p[0],q[1]-p[1]))}
+  const tri=(V,N,U,exp)=>{const f=new THREE.Vector3().subVectors(V[1],V[0]).cross(new THREE.Vector3().subVectors(V[2],V[0]));const fl=f.dot(exp)<0,o=fl?[0,2,1]:[0,1,2];for(const k of o){pos.push(V[k].x,V[k].y,V[k].z);const nn=N?N[k]:f.clone().normalize().multiplyScalar(fl?-1:1);nor.push(nn.x,nn.y,nn.z);uv.push(...U[k])}};
+  for(let i=0;i<n;i++){const j=(i+1)%n,[ai,bi]=P[i],[aj,bj]=P[j];
+    const x0i=off0(ai,bi),x0j=off0(aj,bj),x1i=L-off1(ai,bi),x1j=L-off1(aj,bj);
+    const A=map(x0i,ai,bi),B=map(x0j,aj,bj),C=map(x1j,aj,bj),D=map(x1i,ai,bi);
+    const Ni=dir(...vn(i,i)),Nj=dir(...vn(j,i)),ex=dir(...en[i]);
+    const ui=[x0i/1000,per[i]/1000],uj=[x0j/1000,per[i+1]/1000],uc=[x1j/1000,per[i+1]/1000],ud=[x1i/1000,per[i]/1000];
+    tri([A,B,C],[Ni,Nj,Nj],[ui,uj,uc],ex);tri([A,C,D],[Ni,Nj,Ni],[ui,uc,ud],ex)}
+  const T=THREE.ShapeUtils.triangulateShape(P.map(p=>new THREE.Vector2(p[0],p[1])),[]);
+  const e0=map(-1,0,0).sub(O).normalize(),e1=e0.clone().negate();
+  for(const t of T){const s=t.map(k=>map(off0(...P[k]),...P[k])),e=t.map(k=>map(L-off1(...P[k]),...P[k])),u=t.map(k=>[P[k][0]/400,P[k][1]/400]);tri(s,null,u,e0);tri(e,null,u,e1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));return g}
+
+const WALLS={hl:{len:3000,T:(s,y,z)=>new THREE.Vector3(s,y,z),N:new THREE.Vector3(0,0,1)},bo:{len:1200,T:(s,y,z)=>new THREE.Vector3(z,y,s),N:new THREE.Vector3(1,0,0)}};
+const LAYER={doska:70,hm:70,sokel:190,lista:190,ram:320,tmel:190,laser:0};
+let parts=[],labels=[],step=0,explode=0,expT=0,showDim=true,showLbl=true,cur={L:3000,name:'Ukážka: stena 3 m s vnútorným rohom',lay:null};
+const dims=new THREE.Group();scene.add(dims);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function part(kind,wall,stp,objs,opt={}){const g=new THREE.Group();for(const o of objs){o.castShadow=o.receiveShadow=true;g.add(o)}scene.add(g);
+  const p={kind,wk:wall,wall:WALLS[wall],step:stp,g,objs,raw:opt.raw||RAW[kind],paint:opt.paint!==false,hold:opt.hold,delay:opt.delay||0,from:opt.from??520,cur:opt.from??520,t0:0,vis:false,target:0};
+  if(opt.dabs)p.dabs=opt.dabs;parts.push(p);return p}
+const mesh=(geo,kind)=>new THREE.Mesh(geo,RAW[kind]);
+const corner=a=>4+a,none=()=>0;
+const moulding=(w,kind,L)=>{const W=WALLS[w],base=kind==='lista'?1010:0;return mesh(loft(PROF[kind],L,corner,none,(x,a,b)=>W.T(x,base+b,4+a)),kind)};
+const box=(w,x0,x1,y0,y1,z0,z1,mat)=>{const W=WALLS[w],a=W.T(x0,y0,z0),b=W.T(x1,y1,z1),m=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(b.x-a.x),Math.abs(b.y-a.y),Math.abs(b.z-a.z)),mat);m.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);return m};
+const rod=(a,b,r,mat)=>{const d=new THREE.Vector3().subVectors(b,a),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return m};
+function frame(w,s0,wd,stp,i){const W=WALLS[w],P=PROF[S.fr],u=a=>a;
+  [loft(P,wd,u,u,(x,a,b)=>W.T(s0+x,Y0+a,4+b)),loft(P,wd,u,u,(x,a,b)=>W.T(s0+x,Y1-a,4+b)),loft(P,FH,u,u,(x,a,b)=>W.T(s0+a,Y0+x,4+b)),loft(P,FH,u,u,(x,a,b)=>W.T(s0+wd-a,Y0+x,4+b))]
+   .forEach((g,k)=>part('ram',w,stp,[mesh(g,'ram')],{delay:Math.min(i,8)*.16+k*.07,from:380}))}
+const dabGeo=new THREE.SphereGeometry(1,12,8);
+function board(w,s0,s1){const W=WALLS[w],d=[];for(let s=s0+150;s<s1-80;s+=300)for(const y of[150,400,650,900]){const m=new THREE.Mesh(dabGeo,RAW.lep);m.scale.set(24,24,5);m.position.copy(W.T(s+(y%300?40:0),y,-1));d.push(m)}
+  part('doska',w,1,[mesh(loft(PROF.doska,s1-s0,none,none,(x,a,b)=>W.T(s0+x,b,a)),'doska'),...d],{hold:430,dabs:d})}
+function wallBuild(w,L,s0,lay){const W=WALLS[w];W.len=L;
+  part('laser',w,0,[10,1045,1065].map(h=>box(w,0,L,h-1,h+1,0,1.2,LASER)),{raw:LASER,paint:false,from:0});
+  const ed=[s0,...lay.seams.filter(x=>x>s0),L];for(let i=1;i<ed.length;i++)board(w,ed[i-1]+(i>1?1:0),ed[i]-(i<ed.length-1?1:0));
+  for(let s=200;s<L;s+=400)for(const y of[30,1030])part('hm',w,2,[rod(W.T(s,y,3.6),W.T(s,y,4.6),5,RAW.hm)],{delay:.9+Math.min(s,4000)/4000,from:60,paint:false});
+  part('sokel',w,3,[moulding(w,'sokel',L)],{delay:w==='bo'?.25:0});part('lista',w,4,[moulding(w,'lista',L)],{delay:w==='bo'?.25:0});
+  lay.xs.forEach((x,i)=>frame(w,s0+x,lay.w,5,i+(w==='bo'?6:0)));
+  part('tmel',w,6,[rod(W.T(s0,1065.5,2),W.T(L,1065.5,2),3,RAW.tmel),rod(W.T(s0+14,58.5,4.6),W.T(L,58.5,4.6),1.8,RAW.tmel),...lay.seams.filter(x=>x>s0).map(x=>box(w,x-1.5,x+1.5,58,1010,2,4.4,RAW.tmel))],{from:30})}
+const statics=[];
+function lineSeg(pts,mat,grp){const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),mat);grp.add(l);return l}
+const dimMat=new THREE.LineBasicMaterial({color:'#B5361F'}),ldrMat=new THREE.LineBasicMaterial({color:'#173A2C'});
+function tag(pos,text,cls,grp){const d=document.createElement('div');d.className=cls;d.textContent=text;const o=new CSS2DObject(d);o.position.copy(pos);grp.add(o);return o}
+const dimV=(x,z,y0,y1,t)=>{lineSeg([V(x,y0,z),V(x,y1,z),V(x-12,y0,z),V(x+12,y0,z),V(x-12,y1,z),V(x+12,y1,z)],dimMat,dims);tag(V(x,(y0+y1)/2,z),t,'dim',dims)};
+const dimH=(y,z,x0,x1,t)=>{lineSeg([V(x0,y,z),V(x1,y,z),V(x0,y-12,z),V(x0,y+12,z),V(x1,y-12,z),V(x1,y+12,z)],dimMat,dims);tag(V((x0+x1)/2,y,z),t,'dim',dims)};
+function label(kind,anchor,off,text){const grp=new THREE.Group();scene.add(grp);lineSeg([anchor,anchor.clone().add(off)],ldrMat,grp);labels.push({kind,grp,o:tag(anchor.clone().add(off),text,'lbl',grp)})}
+function disposeObj(o){o.traverse(c=>{if(c.geometry&&c.geometry!==dabGeo)c.geometry.dispose();if(c.element)c.element.remove()});scene.remove(o)}
+function build(L,name){
+  for(const p of parts)disposeObj(p.g);for(const l of labels)disposeObj(l.grp);for(const s of statics)disposeObj(s);
+  parts=[];labels.length=0;statics.length=0;while(dims.children.length){const c=dims.children[0];if(c.geometry)c.geometry.dispose();if(c.element)c.element.remove();dims.remove(c)}
+  L=Math.max(600,Math.min(12000,Math.round(L)));const lay=layout(L,true);cur={L,name,lay};
+  const wm=new THREE.Mesh(new THREE.BoxGeometry(L+250,1500,250),plaster),wb=new THREE.Mesh(new THREE.BoxGeometry(250,1500,1200),plaster),fl=new THREE.Mesh(new THREE.BoxGeometry(L+250,30,1950),floorM);
+  wm.position.set((L-250)/2,750,-125);wb.position.set(-125,750,600);fl.position.set((L-250)/2,-15,725);
+  tPlaster.repeat.set((L+250)/1000,1.5);tFloor.repeat.set((L+250)/1600,1.2);
+  for(const m of[wm,wb,fl]){m.receiveShadow=true;m.castShadow=m!==fl;scene.add(m);statics.push(m)}
+  wallBuild('hl',L,0,lay);wallBuild('bo',1200,4,layout(1196,true));
+  part('tmel','hl',6,[rod(V(4.3,58,4.3),V(4.3,1010,4.3),2.6,RAW.tmel)],{from:30,delay:.3});
+  const fd=FR[S.fr].d,fw=FR[S.fr].w;
+  [[0,58],[58,Y0],[Y0,Y1],[Y1,1010],[1010,H]].forEach(([a,b])=>dimV(L+70,30,a,b,String(b-a)));dimV(L+170,30,0,H,String(H));
+  const w=Math.round(lay.w),M=lay.M,G=lay.G;
+  if(lay.n){const hx=[[0,M,String(M)],[M,M+lay.w,String(w)]];if(lay.n>1)hx.push([M+lay.w,M+lay.w+G,String(G)],[M+lay.w+G,M+2*lay.w+G,String(w)]);hx.forEach(([a,b,t])=>dimH(1150,30,a,b,t));if(lay.n>1)dimH(1240,30,M,M+lay.w+G,'os '+Math.round(lay.w+G))}
+  label('doska',V(L,700,2),V(160,90,170),'Preglejka 4 mm');
+  label('sokel',V(L,40,9),V(150,50,170),'Sokel Konsta oblý 10 × 58');
+  label('lista',V(L,1040,14),V(150,110,170),'Horná lišta LB21 22 × 55');
+  if(lay.n){const fx=lay.xs[lay.n-1]+lay.w;label('ram',V(fx-fw/2,520,fd/2+4),V(200,-60,200),'Rámček: '+FR[S.fr].short)}
+  label('hm',V(Math.max(200,L-400),1030,5),V(120,260,200),'Hmoždinka 6 mm, každých 40 cm');
+  label('lep',V(Math.max(300,L-750),400,-2),V(220,-180,260),'Montážne lepidlo v bodoch');
+  label('tmel',V(4.3,700,4.3),V(150,80,420),'Akrylový tmel v rohu');
+  sun.position.set(L*.87,2900,3000);sun.target.position.set(L*.47,400,0);
+  Object.assign(sun.shadow.camera,{left:-L*.6-900,right:L*.6+900,top:2400,bottom:-2400,near:500,far:12000});sun.shadow.camera.updateProjectionMatrix();
+  document.getElementById('wallname').textContent=name+' · '+nf(L)+' mm';
+  dimCards();setStep(step,true)}
+function CAM(k){const L=cur.L,cx=L/2,lay=cur.lay,s1=lay.n>1?lay.xs[1]:lay.n?lay.xs[0]:300,z=Math.max(2600,L*1.5);
+  return({celok:[[L*.97,1550,z],[L*.57,480,300]],celok2:[[L*.97+200,1250,z*.92],[L*.57,520,250]],rozl:[[L+1300,1300,Math.max(2300,L*.75)],[L*.57,520,150]],
+   lep:[[L+850,820,900],[Math.max(600,L-1300),520,250]],sokel:[[640,330,760],[120,60,120]],lista:[[700,1250,820],[120,1030,120]],
+   ramy:[[cx,650,Math.max(2500,L*.85)],[cx,560,0]],roh:[[1000,950,1100],[60,560,60]],
+   rez:[[L+330,1170,330],[L-12,1030,8]],rezd:[[L+330,180,330],[L-12,40,8]],ramik:[[s1+240,1140,520],[s1+35,920,5]]})[k]}
+
+/* ===================== kroky ===================== */
+const q=k=>RES?RES.it.find(i=>i.key===k):null;
+const qty=k=>{const i=q(k);return i?`${i.buy} ${i.unit}`:''};
+const STEPS=[
+ {t:'Zameranie a rysky',p:()=>'Stenu očistíme, uvoľnenú omietku zoškriabeme a väčšie diery vyplníme. Laserom vyznačíme po celom obvode tri výšky: 10 mm (spodná hrana dosky), 1045 mm (horná hrana dosky) a 1065 mm (vrch obkladu). Podľa nich sa ukladá všetko ďalšie, preto bude obklad rovný aj tam, kde podlaha nie je.',m:()=>[['Krížový laser, vodováha, ceruzka','náradie']],tip:'Klenby a staré steny nie sú kolmé. Výška sa meria od rysky, nie od stropu.',cam:'celok'},
+ {t:'Preglejka a lepidlo',p:()=>'Dosky 1250 × 2500 sa narežú na pásy 2500 × 1035 mm. Krajšiu stranu B prebrúsime zrnom 180 a rezné hrany natrieme základom. Na rub nanesieme montážne lepidlo v bodoch asi každých 30 cm.',m:()=>[[ST.doska.name,qty('doska')],[ST.lep.name,qty('lep')]],tip:'<b>Spoj dosiek</b> vždy padne do medzery medzi rámčekmi, nikdy pod rámček. Výpočet v karte Zameranie ho tak rozmiestni.',cam:'lep'},
+ {t:'Pritlačiť a ukotviť',p:()=>'Dosku priložíme na rysku 10 mm nad podlahou a pritlačíme. Tenká 4 mm preglejka sa prispôsobí nerovnej omietke. Hore a dole ju pridržia hmoždinky každých 40 cm v dvoch radoch: vo výške 30 mm a 1030 mm. Spodný rad zakryje sokel, horný horná lišta, takže na ploche nebude vidieť ani jednu skrutku.',m:()=>[[ST.hm.name,qty('hm')]],tip:'Hlavičky skrutiek zapustiť do roviny dosky, aby na nich sokel aj lišta ležali rovno.',cam:'celok'},
+ {t:'Sokel Konsta oblý 10 × 58',p:()=>'Dole na dosku lepíme sokel z masívnej borovice. Prekryje medzeru pri podlahe aj spodný rad hmoždiniek. Vo vnútornom rohu sa dve lišty stretnú na pokos 45°. Lesklý povrch pred lepením zmatníme brúsnym papierom, aby chytila farba.',m:()=>[[ST.sokel.name,qty('sokel')]],tip:'Pokos rež v pokosnici, nie od oka. Roh skontroluj nasucho skôr, než naň dáš lepidlo.',cam:'sokel'},
+ {t:'Horná lišta LB21 22 × 55',p:()=>'Hore lepíme tvarovanú nástennú lištu vo výške 1010 až 1065 mm, väčšou vypuklinou hore. Prekryje hornú hranu dosky aj horný rad hmoždiniek. Spoje aj rohy na pokos. Celý obklad je tým vysoký 1065 mm a od steny vystupuje najviac 26 mm.',m:()=>[[ST.lista.name,qty('lista')]],tip:'Lištu prilož na rysku 1065 a drž ju páskou, kým lepidlo nechytí.',cam:'lista'},
+ {t:()=>'Rámčeky z lišty '+FR[S.fr].short.replace('profilová lišta ','').replace('lišta ',''),p:()=>{const w=cur.lay.n?Math.round(cur.lay.w):S.W;return `Rámček má vonkajší rozmer ${w} × ${FH} mm. Sedí ${Y0-58} mm nad soklom a ${1010-Y1} mm pod hornou lištou, ďalší začína o ${S.G} mm vedľa. Štyri kusy sa režú v pokosnici na 45° a lepia montážnym lepidlom, kým chytí, držia ich klinčeky bez hlavičky. Na každej stene sa šírka rámčekov dorovná tak, aby okraje pri rohoch boli rovnaké.`},m:()=>[[FR[S.fr].name,qty('ram')],['Rámčekov v reštaurácii',RES?String(RES.frames):'']],tip:'Najprv si na všetky dosky narysuj spodnú hranu rámčekov, 160 mm od podlahy, a polohy podľa rozpisu v karte Zameranie.',cam:'ramy'},
+ {t:'Tmelenie',p:()=>'Akrylovým tmelom vyplníme škáru nad hornou lištou pri stene, spoj sokla s doskou, vnútorné rohy a spoje dosiek. Po vyschnutí prebrúsime. Tmel sa dá natrieť, po nátere ho nebude vidieť.',m:()=>[[ST.tmel.name,qty('tmel')]],tip:'Tmel stiahni mokrým prstom alebo stierkou hneď, kým nezaschne.',cam:'roh'},
+ {t:'Základ',p:()=>'Prvá vrstva je zelená farba riedená vodou. Zjednotí savosť preglejky, MDF, smreku aj borovice a zakryje kresbu dreva, aby nepresvitala cez finálnu zelenú.',m:()=>[['Aquadecol SG, báza C, odtieň RAL 6005',RES?`${RES.liters} l na obklad`:'']],tip:'Rezné hrany dosiek natri základom dvakrát, pijú najviac.',cam:'celok2'},
+ {t:'Dve vrstvy zelenej. Hotovo.',p:()=>`Dve krycie vrstvy polomatnej tmavozelenej. Doska, sokel, lišty aj rámčeky splynú do jedného celku a reliéf rámčekov robí na svetle jemné tiene. Obklad ide po obvode všetkých troch miestností, spolu ${RES?nf(RES.Ltot/1000,1):'40,4'} m.`,m:()=>[['Farba na obklad, tri vrstvy',RES?`${RES.liters} l`:'']],tip:'Odtieň najprv vyskúšame na skúšobnej ploche priamo v reštaurácii, pri ich svetle.',cam:'celok2'}];
+const val=v=>typeof v==='function'?v():v;
+const stepsEl=document.getElementById('steps'),bodyEl=document.getElementById('body');
+stepsEl.innerHTML=STEPS.map((s,i)=>`<button class="step" role="tab" id="st${i}" aria-label="Krok ${i+1}">${i+1}</button>`).join('');
+function renderStep(){const s=STEPS[step];
+  stepsEl.querySelectorAll('.step').forEach((b,i)=>{b.classList.toggle('on',i===step);b.classList.toggle('done',i<step);b.setAttribute('aria-selected',i===step)});
+  bodyEl.innerHTML=`<p class="kicker">Krok ${step+1} z ${STEPS.length}</p><h2>${esc(val(s.t))}</h2><p>${esc(val(s.p))}</p><div class="mat">${s.m().map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div><div class="tip">${s.tip}</div>`;
+  document.getElementById('next').textContent=step===STEPS.length-1?'Od začiatku':'Ďalej'}
+function dimCards(){const f=FR[S.fr],w=cur.lay&&cur.lay.n?Math.round(cur.lay.w):S.W;
+  document.getElementById('dimcards').innerHTML=[[String(H),'výška obkladu od podlahy'],[`${w} × ${FH}`,'rámček na tejto stene'],[String(4+f.d),`reliéf: doska 4 + rámček ${f.d}`],[RES?nf(RES.Ltot/1000,1)+' m':'','obklad v reštaurácii spolu']].map(([a,b])=>`<div><span class="num">${esc(a)}</span><small>${esc(b)}</small></div>`).join('')}
+const clock=new THREE.Clock();let fly=null;
+function flyTo(k){const c=CAM(k);if(!c)return;fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:V(...c[0]),t1:V(...c[1]),s:clock.elapsedTime,d:matchMedia('(prefers-reduced-motion: reduce)').matches?0:1.3}}
+function setStep(s,keepCam){step=Math.max(0,Math.min(STEPS.length-1,s));const now=clock.elapsedTime;
+  for(const p of parts){const vis=p.kind==='laser'?step<=2:step>=p.step;if(vis&&!p.vis){p.cur=p.from;p.t0=now+p.delay}p.vis=vis;p.g.visible=vis;
+    p.target=(p.hold&&step===p.step)?p.hold:0;if(p.vis&&p.target===0&&p.cur>0&&p.t0<now)p.t0=now+p.delay;
+    const mat=!p.paint?p.raw:step>=8?PAINT:step>=7?PRIM:p.raw;for(const o of p.objs)if(!(p.dabs||[]).includes(o))o.material=mat;
+    if(p.dabs)p.dabs.forEach(d=>d.visible=step<=2)}
+  renderStep();if(!keepCam)flyTo(STEPS[step].cam)}
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+let viewing3d=true;
+function tick(){requestAnimationFrame(tick);const now=clock.elapsedTime,dt=Math.min(clock.getDelta(),.05);if(!viewing3d)return;
+  expT+=((explode?1:0)-expT)*(1-Math.exp(-dt*5));
+  for(const p of parts){if(!p.vis)continue;if(now>=p.t0)p.cur+=(p.target-p.cur)*(1-Math.exp(-dt*5.5));p.g.position.copy(p.wall.N).multiplyScalar(p.cur+expT*(LAYER[p.kind]||0))}
+  for(const l of labels){const fk=l.kind==='lep'?'doska':l.kind,p=parts.find(x=>x.kind===fk&&x.wk==='hl'&&x.vis);const want=showLbl&&!!p&&(l.kind!=='lep'||step<=1)&&(l.kind!=='hm'||step<=3);l.grp.visible=want;l.o.visible=want;if(p)l.grp.position.copy(p.g.position)}
+  const dv=showDim&&!explode;dims.children.forEach(c=>c.visible=dv);
+  if(fly){const t=fly.d?Math.min(1,(now-fly.s)/fly.d):1,e=ease(t);camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(t>=1)fly=null}
+  controls.update();renderer.render(scene,camera);css.render(scene,camera)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);css.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);
+stepsEl.addEventListener('click',e=>{const b=e.target.closest('.step');if(b){stop();setStep(+b.id.slice(2))}});
+document.getElementById('prev').onclick=()=>{stop();setStep(step-1)};
+document.getElementById('next').onclick=()=>{stop();setStep(step===STEPS.length-1?0:step+1)};
+let timer=null;const playB=document.getElementById('play');
+function stop(){clearInterval(timer);timer=null;playB.textContent='Prehrať celé'}
+playB.onclick=()=>{if(timer)return stop();setStep(0);playB.textContent='Zastaviť';timer=setInterval(()=>{if(step>=STEPS.length-1)return stop();setStep(step+1)},4200)};
+addEventListener('keydown',e=>{if(!viewing3d||e.target.closest('input,select'))return;if(e.key==='ArrowRight'){stop();setStep(step+1)}if(e.key==='ArrowLeft'){stop();setStep(step-1)}});
+const tog=(id,fn)=>{const b=document.getElementById(id);b.onclick=()=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);fn(v)}};
+tog('tExp',v=>{explode=v;if(v)flyTo('rozl')});tog('tDim',v=>showDim=v);tog('tLbl',v=>showLbl=v);
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>flyTo(b.dataset.cam));
+
+/* ===================== zameranie: UI ===================== */
+const rowsEl=document.getElementById('rows');
+function renderRows(){rowsEl.innerHTML=S.rows.map((r,i)=>{const lay=layout(+r.len||0,r.fr);const info=!r.len?'':lay.n?`${lay.n} × ${Math.round(lay.w)}`:'bez rámčekov';
+  return `<tr data-i="${i}"><td><input type="text" data-f="room" value="${esc(r.room)}" aria-label="Miestnosť"></td><td><input type="text" data-f="name" value="${esc(r.name)}" aria-label="Stena"></td><td><input type="number" data-f="len" min="0" step="1" value="${esc(r.len)}" aria-label="Dĺžka v mm"></td><td><input type="checkbox" data-f="fr" ${r.fr?'checked':''} aria-label="Rámčeky na tejto stene"></td><td class="fr">${info}</td><td><span style="display:flex;gap:6px"><button class="ico" data-a="3d" title="Ukázať v 3D" aria-label="Ukázať v 3D">3D</button><button class="ico" data-a="del" title="Odstrániť" aria-label="Odstrániť">×</button></span></td></tr>`}).join('')}
+rowsEl.addEventListener('input',e=>{const t=e.target,i=+t.closest('tr').dataset.i,f=t.dataset.f;if(!f)return;S.rows[i][f]=f==='fr'?t.checked:f==='len'?Math.max(0,+t.value||0):t.value;
+  const lay=layout(+S.rows[i].len||0,S.rows[i].fr);t.closest('tr').querySelector('.fr').textContent=!S.rows[i].len?'':lay.n?`${lay.n} × ${Math.round(lay.w)}`:'bez rámčekov';update(false)});
+rowsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('tr').dataset.i;
+  if(b.dataset.a==='del'){S.rows.splice(i,1);renderRows();update(false)}
+  if(b.dataset.a==='3d'){const r=S.rows[i];if(!(+r.len))return;show('3d');build(+r.len,`${r.room} · ${r.name}`);setStep(8);}});
+document.getElementById('addRow').onclick=()=>{const last=S.rows[S.rows.length-1];S.rows.push({room:last?last.room:'',name:'',len:0,fr:true});renderRows();update(false);rowsEl.querySelector('tr:last-child input[data-f=name]').focus()};
+document.getElementById('reset').onclick=()=>{S.rows=structuredClone(DEF);renderRows();update(false)};
+document.getElementById('clear').onclick=()=>{S.rows=[{room:'',name:'',len:0,fr:true}];renderRows();update(false)};
+const sFr=document.getElementById('sFr');sFr.innerHTML=Object.entries(FR).map(([k,f])=>`<option value="${k}">${esc(f.name)}</option>`).join('');
+const bind=(id,k,num)=>{const el=document.getElementById(id);el.value=S[k];el.addEventListener('change',()=>{S[k]=num?Math.max(+el.min||0,+el.value||0):el.value;renderRows();update(true)})};
+bind('sFr','fr');bind('sW','W',1);bind('sG','G',1);bind('sR','rez',1);
+const sC=document.getElementById('sC');sC.checked=S.ceny;sC.onchange=()=>{S.ceny=sC.checked;update(false)};
+function update(rebuild){save();const R=calc();
+  document.getElementById('sumL').textContent=nf(R.Ltot)+' mm';
+  const c=S.ceny;document.querySelectorAll('.cena').forEach(e=>e.hidden=!c);
+  document.getElementById('tot').innerHTML=[[nf(R.Ltot/1000,1)+' m','obklad spolu'],[String(R.frames),'rámčekov'],[nf(R.area,1)+' m²','plocha obkladu'],[String(q('doska').buy),'dosiek preglejky'],[R.liters+' l','farby na obklad'],c?[eur(R.cost),'materiál obkladu bez farby']:[nf(R.it.find(i=>i.key==='ram').buy),'líšt na rámčeky']].map(([a,b])=>`<div><span class="num">${esc(a)}</span><small>${esc(b)}</small></div>`).join('');
+  document.getElementById('res').innerHTML=R.it.map(i=>`<tr><td><a href="${i.st.url}" target="_blank" rel="noopener">${esc(i.st.name)}</a><br><span class="code">č. ${i.st.code} · ${esc(i.info)}</span></td><td class="n">${i.need} ${i.unit}</td><td class="n"><b>${i.buy} ${i.unit}</b></td><td class="n"${c?'':' hidden'}>${eur(i.cost)}</td></tr>`).join('')+(c?`<tr><td><b>Spolu bez farby</b></td><td></td><td></td><td class="n"><b>${eur(R.cost)}</b></td></tr>`:'');
+  const short=R.walls.filter(w=>w.r.fr&&w.lay.n&&w.lay.w<380).map(w=>`${w.r.room} ${w.r.name} (${Math.round(w.lay.w)} mm)`);
+  document.getElementById('warn').innerHTML=short.length?`<div class="warn">Úzke rámčeky pod 380 mm: ${esc(short.join(', '))}. Skontroluj, či tam rámček chceš, alebo vypni rámčeky pre túto stenu.</div>`:'';
+  const names={doska:'Preglejka, pásy 2500 mm',ram:'Lišta na rámčeky, '+FR[S.fr].len+' mm',lista:'Horná lišta LB21, 2000 mm',sokel:'Sokel Konsta, 2400 mm'};
+  document.getElementById('cuts').innerHTML=Object.keys(names).map(k=>{const bins=R.B[k];const g=new Map();for(const b of bins){const key=b.p.map(p=>p.l).join(' + ')+(b.p[0].full?' (celá)':'');const e=g.get(key)||{n:0,rem:b.rem};e.n++;g.set(key,e)}
+    const waste=bins.reduce((s,b)=>s+b.rem,0)/1000;
+    return `<details><summary>${esc(names[k])}: ${bins.length} ks, odpad ${nf(waste,1)} m</summary><ul class="bars">${[...g].map(([key,e])=>`<li>${e.n} × ${esc(key)} <span class="w">zvyšok ${e.rem}</span></li>`).join('')}</ul></details>`}).join('')+
+    `<details><summary>Rámčeky po stenách</summary><ul class="bars">${R.walls.map(w=>`<li>${esc(w.r.room+' '+w.r.name)}: ${w.lay.n?`${w.lay.n} × ${Math.round(w.lay.w)} mm, prvý od rohu ${w.lay.M} mm`:'bez rámčekov'}${w.lay.seams.length?` <span class="w">spoj dosky na ${w.lay.seams.map(s=>Math.round(s)).join(', ')} mm</span>`:''}</li>`).join('')}</ul></details>`;
+  if(rebuild){build(cur.L,cur.name)}else{dimCards();renderStep()}}
+document.getElementById('copy').onclick=async()=>{const R=RES;const txt=R.it.map(i=>`${i.st.name} (č. ${i.st.code}): ${i.buy} ${i.unit}`).join('\n')+`\nAquadecol SG báza C, RAL 6005: ${R.liters} l na obklad`;
+  const out=document.getElementById('copied');try{await navigator.clipboard.writeText(txt);out.textContent='Skopírované'}catch(e){out.textContent='Kopírovanie nepovolené'}setTimeout(()=>out.textContent='',2500)};
+/* profily ako výkres */
+function profSvg(P,w,h,lab){const s=Math.min(100/w,100/h),pts=P.map(([a,b])=>`${(10+a*s).toFixed(2)},${(110-b*s).toFixed(2)}`).join(' ');
+  return `<figure><svg viewBox="0 0 ${20+w*s+30} 120" role="img" aria-label="Rez ${esc(lab)}"><polygon points="${pts}" fill="#173A2C"/><text x="${12+w*s}" y="${110-h*s/2}" font-size="9" fill="#B5361F" font-family="sans-serif">${h}</text><text x="${10}" y="119" font-size="9" fill="#B5361F" font-family="sans-serif">${w} mm</text></svg><figcaption>${esc(lab)}</figcaption></figure>`}
+function renderProf(){const f=FR[S.fr];document.getElementById('prof').innerHTML=profSvg(PROF.lista,22,55,'Horná lišta LB21, rez')+profSvg(PROF.sokel,10,58,'Sokel Konsta oblý, rez')+profSvg(PROF[S.fr].map(([u,d])=>[u,d]),f.w,f.d,'Rámček, '+f.short)}
+/* pôdorys */
+const PLAN={"floor":[[[0,414],[0,1612],[873,1615],[873,3043],[847,3109],[0,3122],[0,4278],[870,4281],[873,4737],[1497,4747],[1497,5364],[873,5371],[870,5929],[0,5929],[0,7180],[873,7183],[873,8651],[834,8654],[831,8700],[0,8703],[0,9875],[870,9879],[873,10604],[5387,10519],[5752,10473],[6307,10483],[6359,10446],[6602,10476],[6622,9760],[7475,9760],[7482,10309],[13667,10227],[13677,9961],[14481,9961],[14481,8729],[13677,8723],[13667,5791],[11060,5831],[11067,5272],[12997,5236],[12971,4997],[13004,4921],[13004,2508],[13411,2433],[13411,1221],[9800,1316],[9826,1540],[9793,1615],[9787,2364],[9675,2360],[9675,2016],[9576,2009],[9576,1605],[9675,1602],[9672,1487],[8697,1487],[8690,1825],[8611,1825],[8572,1783],[8578,1517],[7469,1517],[7469,2495],[8575,2495],[8582,2397],[8693,2400],[8690,2712],[8582,2712],[8578,2613],[7469,2613],[7469,3372],[8578,3372],[8582,3293],[8690,3293],[8693,3372],[9672,3372],[9675,3148],[9793,3152],[9790,3736],[9672,3726],[9672,3490],[8736,3490],[8720,3608],[8605,3605],[8605,3490],[7472,3490],[7472,4278],[8605,4278],[8608,4186],[8720,4186],[8723,4386],[7469,4393],[7469,4823],[7498,4826],[7469,5072],[9202,5036],[9206,4918],[9616,4918],[9619,5026],[9675,5023],[9675,4521],[9790,4514],[9793,5276],[10174,5289],[10174,5840],[7485,5896],[7479,8779],[6622,8782],[6615,8434],[6024,8434],[6021,8322],[6615,8319],[6638,6490],[6589,5594],[6645,5381],[6031,5381],[6011,5328],[6014,4744],[6615,4731],[6615,33],[5949,0],[873,26],[870,414]],[[4028,4747],[5256,4741],[5246,5378],[4048,5384]]],"win":[[[0,414],[0,1612],[844,1612],[844,414]],[[10,3109],[0,4278],[844,4281],[844,3109]],[[0,5929],[0,7180],[844,7180],[844,5929]],[[844,8654],[831,8700],[0,8703],[3,9879],[844,9879]]],"pass":[[[5266,4793],[5259,5335],[6028,5335],[6011,4793]],[[1474,4905],[1497,5335],[4041,5335],[4028,4793],[1497,4793]]],"rooms":{"01":[850,0,6650,4790],"02":[850,5340,6650,10660],"03":[7440,5880,13680,10470]}};
+const planEl=document.getElementById('plan');
+const pts=p=>p.map(a=>a.join(',')).join(' ');
+const SIDE={sever:(r)=>[r[0],r[1],r[2],r[1]],juh:(r)=>[r[0],r[3],r[2],r[3]],'západ':(r)=>[r[0],r[1],r[0],r[3]],'východ':(r)=>[r[2],r[1],r[2],r[3]]};
+function drawPlan(hiRow){const R=PLAN.rooms;let h='';
+  h+=PLAN.floor.map(p=>`<polygon points="${pts(p)}" fill="#efe8d6" stroke="#173A2C" stroke-width="40"/>`).join('');
+  h+=PLAN.pass.map(p=>`<polygon points="${pts(p)}" fill="#e2d9c1" stroke="none"/>`).join('');
+  h+=PLAN.win.map(p=>`<polygon points="${pts(p)}" fill="#bcd3e0" stroke="#5b7f93" stroke-width="25"/>`).join('');
+  h+=`<text x="-520" y="5300" font-size="420" fill="#5b7f93" transform="rotate(-90 -520 5300)" text-anchor="middle" font-family="sans-serif">okná do Gorkého ulice</text>`;
+  for(const[k,r]of Object.entries(R)){const cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2;
+    h+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}" fill="none" stroke="#173A2C" stroke-opacity=".25" stroke-width="30" stroke-dasharray="120 90"/>`;
+    h+=`<text x="${cx}" y="${cy+260}" font-size="900" text-anchor="middle" fill="#173A2C" font-family="'Big Shoulders Display',sans-serif" font-weight="800">${k}</text>`;
+    h+=`<g font-size="300" fill="#5b6f64" font-family="sans-serif" text-anchor="middle"><text x="${cx}" y="${r[1]+420}">sever</text><text x="${cx}" y="${r[3]-200}">juh</text><text x="${r[0]+380}" y="${cy}" transform="rotate(-90 ${r[0]+380} ${cy})">západ</text><text x="${r[2]-260}" y="${cy}" transform="rotate(-90 ${r[2]-260} ${cy})">východ</text></g>`}
+  if(hiRow){const side=Object.keys(SIDE).find(k=>(hiRow.name||'').toLowerCase().startsWith(k)),room=R[hiRow.room];
+    if(room&&side){const[a,b,c,d]=SIDE[side](room);h+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#B5361F" stroke-width="220" stroke-linecap="round" opacity=".9"/>`}
+    else if((hiRow.room||'').startsWith('prie'))h+=PLAN.pass.map(p=>`<polygon points="${pts(p)}" fill="none" stroke="#B5361F" stroke-width="160"/>`).join('')}
+  h+=`<g transform="translate(14600,-450)"><path d="M0,-380 L170,120 L0,40 L-170,120Z" fill="#173A2C"/><text y="420" font-size="360" text-anchor="middle" fill="#173A2C" font-family="sans-serif">S</text></g>`;
+  planEl.innerHTML=h}
+let hiI=-1;const hiSet=i=>{if(i===hiI)return;hiI=i;rowsEl.querySelectorAll('tr').forEach(t=>t.classList.toggle('hl',+t.dataset.i===i));drawPlan(S.rows[i])};
+rowsEl.addEventListener('focusin',e=>{const t=e.target.closest('tr');if(t)hiSet(+t.dataset.i)});
+rowsEl.addEventListener('mouseover',e=>{const t=e.target.closest('tr');if(t)hiSet(+t.dataset.i)});
+/* karty */
+function show(v){viewing3d=v==='3d';document.getElementById('v3d').hidden=!viewing3d;document.getElementById('vcalc').hidden=viewing3d;
+  document.getElementById('tab3d').setAttribute('aria-selected',viewing3d);document.getElementById('tabcalc').setAttribute('aria-selected',!viewing3d);
+  if(viewing3d)requestAnimationFrame(resize);history.replaceState(null,'',viewing3d?location.pathname:'#zameranie');if(!viewing3d){renderProf();drawPlan(S.rows[hiI])}}
+document.getElementById('tab3d').onclick=()=>show('3d');document.getElementById('tabcalc').onclick=()=>show('calc');
+/* štart */
+renderRows();calc();build(3000,'Ukážka: stena 3 m s vnútorným rohom');update(false);
+const c0=CAM('celok');camera.position.set(...c0[0]);controls.target.set(...c0[1]);resize();setStep(0,true);
+show(location.hash==='#zameranie'?'calc':'3d');tick();
+window.__t={setStep,build,show,cam:k=>{const c=CAM(k);camera.position.set(...c[0]);controls.target.set(...c[1]);fly=null},exp:v=>explode=v,RES:()=>RES};window.__ready=true;
+}
+</script>
+</body>
+</html>
