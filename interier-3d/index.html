@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U Motešických – interiér 3D</title>
+<meta name="robots" content="noindex">
+<style>
+/* VOICE: pokojná prehliadka pre klienta, málo slov, veľa priestoru pre model
+   IDEA: maketa reštaurácie bez stropu, ktorú si klient otáča na stole
+   PICTURE: celý 3D interiér cez celú obrazovku, pohľady ako záložky
+   COLOUR and TYPE: kachľová zelená #173A2C, papier #FBF8EE, zlatá #E0A12B; Big Shoulders + Newsreader
+   LAYOUT: model na celú plochu, hlavička vľavo hore, pohľady dole, na mobile pod sebou */
+@font-face{font-family:"Big Shoulders Display";font-weight:800;font-display:swap;src:url(fonts/big-shoulders-display-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:"Big Shoulders Display";font-weight:800;font-display:swap;src:url(fonts/big-shoulders-display-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-024F}
+@font-face{font-family:"Newsreader";font-weight:400;font-display:swap;src:url(fonts/newsreader-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:"Newsreader";font-weight:400;font-display:swap;src:url(fonts/newsreader-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-024F}
+@font-face{font-family:"Newsreader";font-weight:600;font-display:swap;src:url(fonts/newsreader-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:"Newsreader";font-weight:600;font-display:swap;src:url(fonts/newsreader-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-024F}
+:root{color-scheme:light dark;--g:#173A2C;--p:#FBF8EE;--z:#E0A12B}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#e7e1d2;font:16px/1.5 "Newsreader",Georgia,serif;color:var(--g)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:16px;top:16px;background:rgba(251,248,238,.94);border-radius:12px;padding:14px 18px;max-width:min(420px,calc(100% - 32px));box-shadow:0 6px 24px rgba(23,58,44,.12)}
+h1{font:800 clamp(26px,3.2vw,36px)/1.05 "Big Shoulders Display",Impact,sans-serif;margin:0 0 4px;letter-spacing:.01em}
+header p{margin:0;font-size:15px;color:#4c6156}
+nav{position:fixed;left:16px;right:16px;bottom:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+nav button,.tg{height:44px;padding:0 16px;border-radius:999px;border:1px solid #cdc4ab;background:rgba(251,248,238,.95);color:var(--g);font:600 15px "Newsreader",serif;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--g);color:var(--p);border-color:var(--g)}
+button:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.tg{position:fixed;right:16px;top:16px}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:800 28px "Big Shoulders Display",sans-serif;color:var(--g);background:#e7e1d2;transition:opacity .5s}
+#load small{display:block;font:400 15px "Newsreader",serif;text-align:center;margin-top:6px}
+#hint{position:fixed;right:16px;bottom:72px;font-size:13px;background:rgba(251,248,238,.85);padding:6px 10px;border-radius:8px}
+@media(max-width:700px){header{padding:10px 14px}header p{font-size:14px}nav button{padding:0 12px;font-size:14px}#hint{display:none}.tg{top:auto;bottom:124px}}
+@media(prefers-reduced-motion:reduce){#load{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="3D model interiéru reštaurácie U Motešických, ťahaním otočíš"></canvas>
+<header>
+  <h1>U Motešických</h1>
+  <p>Návrh interiéru, Gorkého 5. Model si otáčaj ťahaním, približuj kolieskom alebo dvoma prstami.</p>
+</header>
+<button class="tg" id="lamps" aria-pressed="true">Lampy</button>
+<nav id="views" aria-label="Pohľady"></nav>
+<div id="hint">Ťahaj = otáčanie · pravé tlačidlo = posun</div>
+<div id="load"><div>Načítavam model<small id="pct">0 %</small></div></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene();S.background=new THREE.Color('#e7e1d2');
+S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),0.04).texture;S.environmentIntensity=.55;
+const cam=new THREE.PerspectiveCamera(45,1,0.05,200);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.49;ctl.minDistance=0.6;ctl.maxDistance=40;
+S.add(new THREE.HemisphereLight('#fffaf0','#8f7c62',1.1));
+const sun=new THREE.DirectionalLight('#fff3e0',1.6);sun.position.set(-6,14,4);sun.target.position.set(7,0,7);sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:40});sun.shadow.bias=-.0004;S.add(sun,sun.target);
+
+/* drevo a podlaha: kresba podľa svetových súradníc (model z Blendera má procedurálne materiály) */
+const grain=(base,dark,scale=[40,1.2],planks=null)=>{
+  const m=new THREE.MeshStandardMaterial({color:base,roughness:.55});
+  m.onBeforeCompile=sh=>{
+    sh.uniforms.uDark={value:new THREE.Color(dark)};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform vec3 uDark;varying vec3 vW;
+float h1(float n){return fract(sin(n)*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h1(i.x+i.y*57.),b=h1(i.x+1.+i.y*57.),c=h1(i.x+(i.y+1.)*57.),d=h1(i.x+1.+(i.y+1.)*57.);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}`)
+    .replace('#include <color_fragment>',`#include <color_fragment>
+{ vec2 q=vec2(vW.x*${scale[0].toFixed(1)}+n2(vW.xz*3.)*2.,vW.z*${scale[1].toFixed(1)}+vW.y*${scale[1].toFixed(1)});
+  float g=n2(q)*.6+n2(q*2.7)*.4; diffuseColor.rgb=mix(diffuseColor.rgb,uDark,smoothstep(.35,.9,g)*.55);
+  ${planks?`float pw=${planks[0].toFixed(3)},pl=${planks[1].toFixed(3)};float row=floor(vW.z/pw);float off=h1(row)*pl;
+  float fv=fract(vW.z/pw),fu=fract((vW.x+off)/pl);float seam=step(fv,.012)+step(.995,fv)+step(fu,.003);
+  diffuseColor.rgb*=0.82+0.3*h1(row*7.+floor((vW.x+off)/pl));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.11,.07),clamp(seam,0.,1.));`:''} }`);
+  };return m};
+const MAT={
+ 'UM podlaha dub':()=>grain('#ab8a62','#6a4c32',[1.0,28.0],[0.26,1.15]),
+ 'UM bar dub':()=>grain('#c49563','#8f6237',[1.2,40]),'UM police dub svetly':()=>grain('#c49563','#8f6237',[1.2,40]),
+ 'UM tram dub':()=>grain('#a4733f','#6e4a28'),'UM polica teplý dub':()=>grain('#b98a52','#80592f'),
+ 'UM bar dub svetly':()=>grain('#c9a274','#a37c52'),'UM bar dub tmavy':()=>grain('#9a7650','#7d5a3a'),
+ 'UM bar trojuholnik salvia':()=>new THREE.MeshStandardMaterial({color:'#8a9a80',roughness:.6}),
+ 'UM bar trojuholnik sivy':()=>new THREE.MeshStandardMaterial({color:'#9a978e',roughness:.6}),
+ 'UM stol drevo':()=>grain('#a57a50','#6e4a2c',[1.2,38]),'UM tmave drevo':()=>new THREE.MeshStandardMaterial({color:'#3a2417',roughness:.45}),
+ 'UM kreslo dub':()=>new THREE.MeshStandardMaterial({color:'#b08250',roughness:.45}),
+ 'UM tehla':()=>{const m=new THREE.MeshStandardMaterial({color:'#b77250',roughness:.85});m.onBeforeCompile=sh=>{
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;float hb(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}').replace('#include <color_fragment>',`#include <color_fragment>
+   {float r=floor(vW.y/.075);float u=(vW.x+vW.z)/.25+mod(r,2.)*.5;vec2 id=vec2(floor(u),r);vec2 f=vec2(fract(u),fract(vW.y/.075));
+    float mort=step(f.y,.09)+step(f.x,.035);diffuseColor.rgb*=.8+.35*hb(id);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.8,.72),clamp(mort,0.,1.));}`)};return m},
+ 'UM podlaha':null};
+const lampObjs=[];
+const ld=document.getElementById('load'),pct=document.getElementById('pct');
+const onLoad=g=>{
+  const root=g.scene;const cache={};
+  root.traverse(o=>{
+    if(/MUDDERVERK|Ziarovka/.test(o.name))lampObjs.push(o);
+    if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;
+    const ms=Array.isArray(o.material)?o.material:[o.material];
+    const nm=ms.map(m=>{const f=MAT[m.name.replace(/\.\d+$/,'')];if(!f)return m;return cache[m.name]||(cache[m.name]=f())});
+    o.material=Array.isArray(o.material)?nm:nm[0];
+    nm.forEach(m=>{if(/^(Obraz|Foto)/.test(m.name)&&!m.userData.bw){m.userData.bw=1;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114)));')};m.needsUpdate=true}});
+  });
+  S.add(root);ld.style.opacity=0;setTimeout(()=>ld.remove(),600);go('celok',true);
+};
+/* model je vložený v interier-data.js (base64), aby sa dal načítať aj tam, kde server .glb neposkytuje */
+pct.textContent='sťahujem…';
+import('./interier-data.js').then(m=>{pct.textContent='skladám…';const bin=Uint8Array.from(atob(m.default),c=>c.charCodeAt(0)).buffer;
+  new GLTFLoader().parse(bin,'',onLoad,e=>{pct.textContent='Model sa nepodarilo načítať.';console.error(e)})})
+ .catch(e=>{pct.textContent='Model sa nepodarilo načítať.';console.error(e)});
+
+/* pohľady: Blender (x,y,z) -> three (x,z,-y) */
+const B=(x,y,z)=>[x,z,-y];
+const VIEWS={
+ celok:['Celá reštaurácia',B(4.5,-16.5,13.5),B(7.2,-6.2,0)],
+ bar:['Bar',B(1.4,-4.4,1.65),B(4.3,-2.0,0.9)],
+ boxy:['Boxy pri oknách',B(3.4,-4.3,1.6),B(1.4,-2.0,0.6)],
+ m02:['Miestnosť 02',B(1.6,-10.2,1.7),B(4.4,-6.0,0.9)],
+ m03:['Miestnosť 03',B(13.0,-6.6,1.7),B(8.6,-9.4,0.9)],
+ zhora:['Pôdorys',B(7.2,-6.0,22),B(7.2,-5.99,0)]};
+const nav=document.getElementById('views');
+nav.innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}" aria-pressed="false">${v[0]}</button>`).join('');
+let fly=null;const clock=new THREE.Clock();
+function go(k,now){const v=VIEWS[k];nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));
+  const p1=new THREE.Vector3(...v[1]),t1=new THREE.Vector3(...v[2]);
+  if(now||matchMedia('(prefers-reduced-motion: reduce)').matches){cam.position.copy(p1);ctl.target.copy(t1);fly=null;return}
+  fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1,t1,s:clock.elapsedTime}}
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+const lb=document.getElementById('lamps');lb.onclick=()=>{const on=lb.getAttribute('aria-pressed')!=='true';lb.setAttribute('aria-pressed',on);lampObjs.forEach(o=>o.visible=on)};
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+R.setAnimationLoop(()=>{if(fly){const t=Math.min(1,(clock.elapsedTime-fly.s)/1.4),e=ease(t);cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(t>=1)fly=null}
+  ctl.update();R.render(S,cam)});
+window.__go=go;
+}
+</script>
+</body>
+</html>
