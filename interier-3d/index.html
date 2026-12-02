@@ -32,6 +32,11 @@ button:focus-visible{outline:3px solid var(--z);outline-offset:2px}
 #load{position:fixed;inset:0;display:grid;place-items:center;font:800 28px "Big Shoulders Display",sans-serif;color:var(--g);background:#e7e1d2;transition:opacity .5s}
 #load small{display:block;font:400 15px "Newsreader",serif;text-align:center;margin-top:6px}
 #hint{position:fixed;right:16px;bottom:72px;font-size:13px;background:rgba(251,248,238,.85);padding:6px 10px;border-radius:8px}
+#joy{position:fixed;left:24px;bottom:84px;width:120px;height:120px;border-radius:50%;background:rgba(251,248,238,.55);border:1px solid #cdc4ab;display:none;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--g);opacity:.85}
+body.walk #joy{display:block}body.walk header p.o{display:none}header p.w{display:none}body.walk header p.w{display:block}
+body.walk #c{cursor:grab}body.walk #c:active{cursor:grabbing}
+@media(hover:hover) and (pointer:fine){body.walk #joy{display:none}}
 @media(max-width:700px){header{padding:10px 14px}header p{font-size:14px}nav button{padding:0 12px;font-size:14px}#hint{display:none}.tg{top:auto;bottom:124px}}
 @media(prefers-reduced-motion:reduce){#load{transition:none}}
 </style>
@@ -41,11 +46,13 @@ button:focus-visible{outline:3px solid var(--z);outline-offset:2px}
 <canvas id="c" aria-label="3D model interiéru reštaurácie U Motešických, ťahaním otočíš"></canvas>
 <header>
   <h1>U Motešických</h1>
-  <p>Návrh interiéru, Gorkého 5. Model si otáčaj ťahaním, približuj kolieskom alebo dvoma prstami.</p>
+  <p class="o">Návrh interiéru, Gorkého 5. Model si otáčaj ťahaním, približuj kolieskom alebo dvoma prstami.</p>
+  <p class="w">Prechádzka: chodíš šípkami alebo W A S D (Shift = rýchlejšie), rozhliadaš sa ťahaním. Dvojklik na podlahu ťa tam prenesie. Na mobile chodíš krúžkom vľavo dole.</p>
 </header>
 <button class="tg" id="lamps" aria-pressed="true">Lampy</button>
 <nav id="views" aria-label="Pohľady"></nav>
 <div id="hint">Ťahaj = otáčanie · pravé tlačidlo = posun</div>
+<div id="joy" aria-hidden="true"><i></i></div>
 <div id="load"><div>Načítavam model<small id="pct">0 %</small></div></div>
 <script type="module">
 import * as THREE from 'three';
@@ -109,6 +116,9 @@ const onLoad=g=>{
     o.material=Array.isArray(o.material)?nm:nm[0];
     nm.forEach(m=>{if(/^(Obraz|Foto)/.test(m.name)&&!m.userData.bw){m.userData.bw=1;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114)));')};m.needsUpdate=true}});
   });
+  root.traverse(o=>{if(o.userData&&o.userData.um_strop){strop.push(o);o.visible=walk.on}});
+  const inStrop=o=>{for(let q=o;q;q=q.parent)if(q.userData&&q.userData.um_strop)return true;return false};
+  root.traverse(o=>{if(o.isMesh&&!/^Podlaha/.test(o.name)&&!inStrop(o))colliders.push(o)});
   S.add(root);ld.style.opacity=0;setTimeout(()=>ld.remove(),600);go('celok',true);
 };
 /* model je vložený v interier-data.js (base64), aby sa dal načítať aj tam, kde server .glb neposkytuje */
@@ -125,11 +135,64 @@ const VIEWS={
  boxy:['Boxy pri oknách',B(3.4,-4.3,1.6),B(1.4,-2.0,0.6)],
  m02:['Miestnosť 02',B(1.6,-10.2,1.7),B(4.4,-6.0,0.9)],
  m03:['Miestnosť 03',B(13.0,-6.6,1.7),B(8.6,-9.4,0.9)],
- zhora:['Pôdorys',B(7.2,-6.0,22),B(7.2,-5.99,0)]};
+ zhora:['Pôdorys',B(7.2,-6.0,22),B(7.2,-5.99,0)],
+ walk:['Prechádzka',null,null]};
+
+/* ===== prechádzka ===== */
+const colliders=[],strop=[];
+const walk={on:false,yaw:0,pitch:0,keys:{},jx:0,jy:0,pos:new THREE.Vector3()};
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:'#f3efe6',roughness:.95,side:THREE.DoubleSide}));
+ceil.rotation.x=Math.PI/2;ceil.position.set(8,4.05,6);ceil.visible=false;S.add(ceil);
+const EYE=1.6,RAD=0.32,rc=new THREE.Raycaster();
+const tmp=new THREE.Vector3();
+function free(from,dir,dist){for(const h of [0.3,1.25]){rc.set(tmp.set(from.x,h,from.z),dir);rc.far=dist+RAD;if(rc.intersectObjects(colliders,false).length)return false}return true}
+const dX=new THREE.Vector3(),dZ=new THREE.Vector3();
+function step(dt){
+  let f=0,s=0;const k=walk.keys;
+  if(k.KeyW||k.ArrowUp)f+=1;if(k.KeyS||k.ArrowDown)f-=1;if(k.KeyD)s+=1;if(k.KeyA)s-=1;
+  if(k.ArrowLeft)walk.yaw+=1.8*dt;if(k.ArrowRight)walk.yaw-=1.8*dt;
+  f+=-walk.jy;s+=walk.jx;
+  const len=Math.hypot(f,s);if(len<0.05)return;if(len>1){f/=len;s/=len}
+  const sp=(k.ShiftLeft||k.ShiftRight?3.0:1.5)*dt;
+  const fx=-Math.sin(walk.yaw),fz=-Math.cos(walk.yaw);
+  const mx=(fx*f+Math.cos(walk.yaw)*s)*sp,mz=(fz*f-Math.sin(walk.yaw)*s)*sp;
+  if(mx){dX.set(Math.sign(mx),0,0);if(free(walk.pos,dX,Math.abs(mx)))walk.pos.x+=mx}
+  if(mz){dZ.set(0,0,Math.sign(mz));if(free(walk.pos,dZ,Math.abs(mz)))walk.pos.z+=mz}
+}
+function startWalk(){
+  fly=null;walk.on=true;document.body.classList.add('walk');ctl.enabled=false;ceil.visible=true;strop.forEach(o=>o.visible=true);
+  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='walk'));
+  const p=B(2.7,-8.2,EYE);walk.pos.set(p[0],EYE,p[2]);walk.yaw=-0.45;walk.pitch=-0.06;
+  cam.fov=68;cam.updateProjectionMatrix();document.getElementById('hint').textContent='W A S D / šípky = chôdza · ťahaj = rozhliadanie · Esc = späť';
+}
+function stopWalk(){
+  walk.on=false;document.body.classList.remove('walk');ctl.enabled=true;ceil.visible=false;strop.forEach(o=>o.visible=false);
+  cam.fov=45;cam.updateProjectionMatrix();document.getElementById('hint').textContent='Ťahaj = otáčanie · pravé tlačidlo = posun';
+}
+addEventListener('keydown',e=>{if(!walk.on)return;if(e.code==='Escape'){go('celok');return}
+  if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){walk.keys[e.code]=true;e.preventDefault()}});
+addEventListener('keyup',e=>{walk.keys[e.code]=false});
+addEventListener('blur',()=>{walk.keys={}});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(!walk.on)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!walk.on||!drag||e.pointerId!==drag.id)return;
+  walk.yaw+=(e.clientX-drag.x)*0.0042;walk.pitch=Math.max(-1.1,Math.min(1.1,walk.pitch+(e.clientY-drag.y)*0.0042));drag.x=e.clientX;drag.y=e.clientY});
+cv.addEventListener('pointerup',()=>{drag=null});cv.addEventListener('pointercancel',()=>{drag=null});
+cv.addEventListener('wheel',e=>{if(!walk.on)return;e.preventDefault();const d=-Math.sign(e.deltaY)*0.35;
+  const fx=-Math.sin(walk.yaw),fz=-Math.cos(walk.yaw);dX.set(fx*Math.sign(d),0,fz*Math.sign(d)).normalize();if(free(walk.pos,dX,Math.abs(d))){walk.pos.x+=fx*d;walk.pos.z+=fz*d}},{passive:false});
+cv.addEventListener('dblclick',e=>{if(!walk.on)return;const r=cv.getBoundingClientRect();
+  rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);rc.far=30;
+  const h=rc.intersectObjects(S.children,true).find(i=>i.object!==ceil);if(h&&h.point.y<0.15){walk.pos.x=h.point.x;walk.pos.z=h.point.z}});
+const joy=document.getElementById('joy'),knob=joy.querySelector('i');let jid=null;
+function joyMove(e){const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);
+  const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}walk.jx=x;walk.jy=y;knob.style.transform=`translate(${x*34}px,${y*34}px)`}
+joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)joyMove(e)});
+const joyEnd=()=>{jid=null;walk.jx=walk.jy=0;knob.style.transform=''};joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 const nav=document.getElementById('views');
 nav.innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}" aria-pressed="false">${v[0]}</button>`).join('');
 let fly=null;const clock=new THREE.Clock();
-function go(k,now){const v=VIEWS[k];nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));
+function go(k,now){const v=VIEWS[k];if(k==='walk'){startWalk();return}if(walk.on)stopWalk();nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));
   const p1=new THREE.Vector3(...v[1]),t1=new THREE.Vector3(...v[2]);
   if(now||matchMedia('(prefers-reduced-motion: reduce)').matches){cam.position.copy(p1);ctl.target.copy(t1);fly=null;return}
   fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1,t1,s:clock.elapsedTime}}
@@ -139,7 +202,9 @@ const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 R.setAnimationLoop(()=>{if(fly){const t=Math.min(1,(clock.elapsedTime-fly.s)/1.4),e=ease(t);cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(t>=1)fly=null}
-  ctl.update();R.render(S,cam)});
+  const dt=Math.min(clock.getDelta(),0.05);
+  if(walk.on){step(dt);cam.position.set(walk.pos.x,EYE,walk.pos.z);cam.rotation.set(walk.pitch,walk.yaw,0,'YXZ')}else ctl.update();
+  R.render(S,cam)});
 window.__go=go;
 }
 </script>
